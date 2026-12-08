@@ -4,7 +4,7 @@ using UnityEngine.Serialization;
 
 // Animates the sword by moving its grip pivot; no Animator or animation clips are needed.
 // Attach this component to the camera and assign its child SwordPivot in the Inspector.
-// Thrust also launches the player through Player's CharacterController; hits are not detected yet.
+// This controls the visual attack only. It does not detect hits or launch the player yet.
 // Right click thrusts; left click always slashes horizontally from right to left.
 // Run before PlayerCam so a click that captures the cursor cannot also start an attack.
 [DefaultExecutionOrder(-100)]
@@ -37,19 +37,6 @@ public class SwordController : MonoBehaviour
     // Independent return time after a left-click horizontal slash.
     [SerializeField, Min(0.01f)] private float slashRecoveryDuration = 0.25f;
 
-    [Header("Attack cooldowns (seconds between starts)")]
-    // Recovery controls the animation. Cooldown separately limits how often each attack starts.
-    // Each attack has its own timer, so slash can be used while thrust is cooling down
-    // once the current animation finishes. Thrust has the longer default wait.
-    [SerializeField, Min(0f)] private float thrustCooldown = 1.5f;
-    [SerializeField, Min(0f)] private float slashCooldown = 0.6f;
-
-    [Header("Thrust propulsion")]
-    // The player component lives on the camera's parent in the Player prefab.
-    [SerializeField] private Player player;
-    // Initial launch speed in world units per second, along the camera's full forward direction.
-    [SerializeField, Min(0f)] private float thrustLaunchSpeed = 20f;
-
     [Header("Horizontal slash")]
     // The swing starts this far to one side and ends this far to the other.
     // For example, 60 degrees produces a total sweep of 120 degrees.
@@ -69,16 +56,6 @@ public class SwordController : MonoBehaviour
     private Quaternion swingEnd;
     // Becomes true once both buttons are released so a cursor-capture click cannot attack.
     private bool inputReady;
-    // Absolute game-time deadlines. Cancelling an animation does not clear its cooldown.
-    private float nextThrustTime;
-    private float nextSlashTime;
-
-    private void Awake()
-    {
-        // Also support player copies where the Inspector reference has not been assigned.
-        if (player == null)
-            player = GetComponentInParent<Player>();
-    }
 
     private void OnEnable()
     {
@@ -117,20 +94,14 @@ public class SwordController : MonoBehaviour
         {
             // React once per click, rather than repeating while the button is held.
             // Clicks during an existing attack are ignored until recovery finishes.
-            if (mouse.leftButton.wasPressedThisFrame && Time.time >= nextSlashTime)
+            if (mouse.leftButton.wasPressedThisFrame)
             {
-                nextSlashTime = Time.time + slashCooldown;
                 BeginSlash();
             }
-            // An available slash takes priority if both buttons are pressed on the same frame.
-            else if (mouse.rightButton.wasPressedThisFrame && Time.time >= nextThrustTime)
+            // Left click takes priority if both buttons are pressed on the same frame.
+            else if (mouse.rightButton.wasPressedThisFrame)
             {
-                nextThrustTime = Time.time + thrustCooldown;
                 BeginState(AttackState.Thrust);
-                // Launch once when the thrust starts, not every animation frame.
-                // Player reads this camera's updated aim later in the same frame.
-                if (player != null)
-                    player.LaunchFromThrust(transform, thrustLaunchSpeed);
             }
             return;
         }
