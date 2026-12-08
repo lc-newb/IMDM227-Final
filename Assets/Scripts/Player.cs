@@ -12,8 +12,16 @@ public class Player : MonoBehaviour
     [SerializeField] private float gravity = -20f;
     [SerializeField, Min(0f)] private float jumpHeight = 1.5f;
 
+    [Header("Sword thrust movement")]
+    // Horizontal launch speed loses this many units per second until normal movement resumes.
+    // Vertical launch speed uses the existing gravity instead, so looking up creates an arc.
+    [SerializeField, Min(0.01f)] private float thrustDeceleration = 40f;
+
     private CharacterController controller;
     private float verticalVelocity;
+    private Vector3 thrustVelocity;
+    private Transform pendingThrustAim;
+    private float pendingThrustSpeed;
 
     private void Awake()
     {
@@ -23,6 +31,19 @@ public class Player : MonoBehaviour
     private void OnEnable()
     {
         verticalVelocity = 0f;
+        thrustVelocity = Vector3.zero;
+        pendingThrustAim = null;
+    }
+
+    // SwordController runs before mouse look. Queue the launch so Update can read the
+    // camera's direction AFTER PlayerCam applies this frame's mouse movement.
+    public void LaunchFromThrust(Transform aim, float speed)
+    {
+        if (!isActiveAndEnabled || controller == null || !controller.enabled || aim == null)
+            return;
+
+        pendingThrustAim = aim;
+        pendingThrustSpeed = Mathf.Max(0f, speed);
     }
 
     private void Update()
@@ -56,12 +77,32 @@ public class Player : MonoBehaviour
         if (jumpPressed && controller.isGrounded && gravity < 0f && jumpHeight > 0f)
             verticalVelocity = Mathf.Sqrt(-2f * gravity * jumpHeight);
 
+        if (pendingThrustAim != null)
+        {
+            // Camera forward includes pitch: looking up/down changes the launch height.
+            // Replace the previous launch rather than stacking unlimited thrust speed.
+            Vector3 launch = pendingThrustAim.forward * pendingThrustSpeed;
+            thrustVelocity = new Vector3(launch.x, 0f, launch.z);
+            verticalVelocity = launch.y;
+            pendingThrustAim = null;
+        }
+
         verticalVelocity += gravity * Time.deltaTime;
+        // Combine the boost with walking, then perform ONE collision-aware controller move.
+        velocity += thrustVelocity;
         velocity.y = verticalVelocity;
         // Move expects a distance, so convert speed per second to this frame's distance.
         CollisionFlags collisions = controller.Move(velocity * Time.deltaTime);
         // CollisionFlags can contain several hits; check the ceiling flag and stop rising.
         if ((collisions & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
             verticalVelocity = 0f;
+        // Stop downward launch speed on landing and horizontal boost when hitting a wall.
+        if ((collisions & CollisionFlags.Below) != 0 && verticalVelocity < 0f)
+            verticalVelocity = -2f;
+        if ((collisions & CollisionFlags.Sides) != 0)
+            thrustVelocity = Vector3.zero;
+        // Decay the boost smoothly; turning the camera later does not steer its direction.
+        thrustVelocity = Vector3.MoveTowards(thrustVelocity, Vector3.zero,
+            thrustDeceleration * Time.deltaTime);
     }
 }

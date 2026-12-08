@@ -177,6 +177,10 @@ MonoBehaviour:
   swingDuration: 0.2
   thrustRecoveryDuration: 0.25
   slashRecoveryDuration: 0.25
+  thrustCooldown: 1.5
+  slashCooldown: 0.6
+  player: {fileID: 4467116795636535849}
+  thrustLaunchSpeed: 20
   swingAngle: 60
 --- !u!1 &1420834946101891763
 GameObject:
@@ -648,6 +652,7 @@ MonoBehaviour:
   moveSpeed: 8
   gravity: -20
   jumpHeight: 1.5
+<<<<<<< Updated upstream
 --- !u!114 &4179743451778756856
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -662,3 +667,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
   maxHealth: 100
   currHealth: 0
+=======
+  thrustDeceleration: 40
+>>>>>>> Stashed changes
