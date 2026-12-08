@@ -1,8 +1,6 @@
 using UnityEngine;
-// Gives access to the mouse and keyboard through Unity's new Input System.
 using UnityEngine.InputSystem;
 
-// Attach this component to the camera you want to control with the mouse.
 public class PlayerCam : MonoBehaviour
 {
     [Header("Optional movement direction reference")]
