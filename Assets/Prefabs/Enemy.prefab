@@ -13,9 +13,10 @@ GameObject:
   - component: {fileID: 356692074171247798}
   - component: {fileID: 1010533905839030334}
   - component: {fileID: 2784484070833203452}
+  - component: {fileID: 4354957373534629215}
   m_Layer: 0
   m_Name: Enemy
-  m_TagString: Untagged
+  m_TagString: AI
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -125,6 +126,19 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 80
   m_CollisionDetection: 0
+--- !u!114 &4354957373534629215
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1171295603646519577}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c434b05197d5fb47aad5b0c9e69a804, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
+  maxHealth: 50
 --- !u!1 &5413259317901208582
 GameObject:
   m_ObjectHideFlags: 0

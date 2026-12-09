@@ -12,8 +12,13 @@ public class Player : MonoBehaviour
     [SerializeField] private float gravity = -20f;
     [SerializeField, Min(0f)] private float jumpHeight = 1.5f;
 
+    [Header("Thrust launch")] // NEW
+    // How fast the horizontal launch fades, in units/sec per second. Higher = shorter glide.
+    [SerializeField, Min(0f)] private float launchDrag = 15f; // NEW
+
     private CharacterController controller;
     private float verticalVelocity;
+    private Vector3 launchVelocity; //   persistent horizontal launch, decays over time
 
     private void Awake()
     {
@@ -23,6 +28,19 @@ public class Player : MonoBehaviour
     private void OnEnable()
     {
         verticalVelocity = 0f;
+        launchVelocity = Vector3.zero; // NEW
+    }
+
+    //   called by SwordController when a thrust starts
+    public void LaunchFromThrust(Transform aim, float speed)
+    {
+        Vector3 launch = aim.forward * speed; // full aim direction, including up/down
+
+        // Horizontal part persists in launchVelocity and fades via drag.
+        launchVelocity = new Vector3(launch.x, 0f, launch.z);
+        // Vertical part overwrites verticalVelocity so gravity acts on it naturally.
+        // This also overrides the grounded -2f stick, so an upward thrust lifts off.
+        verticalVelocity = launch.y;
     }
 
     private void Update()
@@ -48,6 +66,10 @@ public class Player : MonoBehaviour
         // Use the player's facing direction so W moves forward even after turning.
         Vector3 velocity = (transform.right * input.x + transform.forward * input.y) * moveSpeed;
 
+        //   add the launch on top of walking, then fade it out
+        velocity += launchVelocity;
+        launchVelocity = Vector3.MoveTowards(launchVelocity, Vector3.zero, launchDrag * Time.deltaTime);
+
         // A small downward speed keeps the controller in contact with the ground.
         if (controller.isGrounded && verticalVelocity < 0f)
             verticalVelocity = -2f;
@@ -63,5 +85,9 @@ public class Player : MonoBehaviour
         // CollisionFlags can contain several hits; check the ceiling flag and stop rising.
         if ((collisions & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
             verticalVelocity = 0f;
+
+        //   hitting a wall cancels the stored launch so it doesn't keep pushing into it
+        if ((collisions & CollisionFlags.Sides) != 0)
+            launchVelocity = Vector3.zero;
     }
 }

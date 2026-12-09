@@ -14,8 +14,12 @@ public class EnemyBehavior : MonoBehaviour
 
     private PlayerHealth playerHealth;
 
+    private GameOutcomeUI outcomeUI;
+
     void Start()
     {
+        outcomeUI = FindFirstObjectByType<GameOutcomeUI>();
+
         if (player != null)
         {
             playerHealth = player.GetComponent<PlayerHealth>();
@@ -51,8 +55,10 @@ public class EnemyBehavior : MonoBehaviour
             {
                 isAlive = false;
                 playerHealth.currHealth = 0;
+                Debug.Log("Death branch reached. outcomeUI is " + (outcomeUI == null ? "NULL" : "set"));
+                if (outcomeUI != null)
+                    outcomeUI.ShowLose();
                 playerObject.SetActive(false);
-                Debug.Log("Player is dead.");
             }
             else
             {
